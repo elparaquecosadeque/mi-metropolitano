@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-11-21T01:43:17.023Z",
         "reason": "map.image (and the fullscreen overlay's copy of it) is always populated from generated station-maps.json; gate.photo is guarded by @if(step.gate.photo) — repeatedly confirmed false positive across this session"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/planner/planner.component.scss"
+        ],
+        "createdAt": "2026-11-22T16:51:10.351Z",
+        "reason": "border-left color is a status indicator (default/unavailable/starred), not decorative — pre-existing design, user-confirmed intentional"
       }
     ]
   }
