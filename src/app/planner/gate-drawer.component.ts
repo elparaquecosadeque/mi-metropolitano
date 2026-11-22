@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, input, output, viewChildren, signal, afterNextRender, inject } from '@angular/core';
 import { Gate, StationMap } from '../data/gates';
-import { projectToPixel } from '../data/geo';
+import { projectToPixel, haversineMeters } from '../data/geo';
 import { GATE_LOCATION_ENABLED } from '../feature-flags';
 import { I18nService } from '../i18n/i18n.service';
 
@@ -446,7 +446,7 @@ export class GateDrawerComponent implements OnDestroy {
       (pos) => {
         const projected = projectToPixel(pos.coords.latitude, pos.coords.longitude, step.map!.bounds, step.map!.width, step.map!.height);
         if (!projected) return this.setState(i, { kind: 'out-of-bounds' });
-        const meters = Math.round(haversine(pos.coords.latitude, pos.coords.longitude, step.gate.lat, step.gate.lon));
+        const meters = Math.round(haversineMeters(pos.coords.latitude, pos.coords.longitude, step.gate.lat, step.gate.lon));
         this.setState(i, { kind: 'found', x: projected.x, y: projected.y, meters });
       },
       (err) => {
@@ -459,13 +459,4 @@ export class GateDrawerComponent implements OnDestroy {
       { enableHighAccuracy: true, timeout: 8000 },
     );
   }
-}
-
-function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6_371_000;
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
 }

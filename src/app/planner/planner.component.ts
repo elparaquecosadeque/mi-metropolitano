@@ -9,6 +9,8 @@ import { STATIONS } from '../data/routes';
 import { gateFor, stationMapFor } from '../data/gates';
 import { StationPickerComponent } from './station-picker.component';
 import { GateDrawerComponent, GateStep } from './gate-drawer.component';
+import { GuiameComponent } from './guiame.component';
+import { GUIAME_ENABLED } from '../feature-flags';
 import { I18nService } from '../i18n/i18n.service';
 import QRCode from 'qrcode';
 
@@ -25,7 +27,7 @@ function toDatetimeLocal(d: Date): string {
 @Component({
   selector: 'app-planner',
   standalone: true,
-  imports: [FormsModule, CommonModule, StationPickerComponent, GateDrawerComponent],
+  imports: [FormsModule, CommonModule, StationPickerComponent, GateDrawerComponent, GuiameComponent],
   templateUrl: './planner.component.html',
   styleUrl: './planner.component.scss',
 })
@@ -49,6 +51,8 @@ export class PlannerComponent implements OnDestroy {
   showQr = signal(false);
   gateSteps = signal<GateStep[]>([]);
   gateStartIndex = signal(0);
+  guiameOption = signal<RouteOption | null>(null);
+  readonly guiameEnabled = GUIAME_ENABLED;
 
   @ViewChild('qrCanvas') private qrCanvas?: ElementRef<HTMLCanvasElement>;
   starredKeys = signal<Set<string>>(this.loadStarred());
@@ -379,6 +383,14 @@ export class PlannerComponent implements OnDestroy {
 
   closeGate() {
     this.gateSteps.set([]);
+  }
+
+  openGuiame(opt: RouteOption) {
+    this.guiameOption.set(opt);
+  }
+
+  closeGuiame() {
+    this.guiameOption.set(null);
   }
 
   optionKey(opt: RouteOption): string {

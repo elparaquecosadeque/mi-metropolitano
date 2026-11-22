@@ -365,7 +365,7 @@
 .option-card {
   background: var(--c-surface);
   border-radius: 12px;
-  padding: 1rem;
+  padding: 1rem 1rem 2.6rem;
   margin-bottom: 1rem;
   border-left: 4px solid var(--c-primary);
   border-top: 1px solid var(--c-border);
@@ -490,6 +490,26 @@
   cursor: pointer;
 
   &:hover { border-color: var(--c-boarding); color: var(--c-boarding); }
+}
+
+.guiame-btn {
+  position: absolute;
+  bottom: .6rem;
+  right: .6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--c-primary);
+  color: #fff;
+  border: none;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:hover { filter: brightness(1.08); }
 }
 
 .transfer-divider {

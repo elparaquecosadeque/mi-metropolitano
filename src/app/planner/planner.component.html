@@ -159,6 +159,10 @@
               </div>
             }
           }
+
+          @if (guiameEnabled) {
+            <button class="guiame-btn" (click)="openGuiame(opt)">🧭 {{ i18n.t('guiame.button') }}</button>
+          }
         </div>
       }
 
@@ -222,6 +226,10 @@
               </div>
             }
           }
+
+          @if (guiameEnabled) {
+            <button class="guiame-btn" (click)="openGuiame(opt)">🧭 {{ i18n.t('guiame.button') }}</button>
+          }
         </div>
       }
     }
@@ -230,6 +238,10 @@
 
 @if (gateSteps().length > 0) {
   <app-gate-drawer [steps]="gateSteps()" [startIndex]="gateStartIndex()" (closed)="closeGate()" />
+}
+
+@if (guiameOption(); as opt) {
+  <app-guiame [option]="opt" (closed)="closeGuiame()" />
 }
 
 @if (showQr()) {

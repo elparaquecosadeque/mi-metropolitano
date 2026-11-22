@@ -48,3 +48,7 @@ Thumbs.db
 
 # Personal/legal correspondence drafts — not project docs, never public
 /tramites/
+
+# impeccable's own run-state cache — config.json (the shared ignore rules) is the only tracked file here
+/.impeccable/hook.cache.json
+/.impeccable/config.local.json
