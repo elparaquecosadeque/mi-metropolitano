@@ -174,6 +174,20 @@ export class PlannerComponent implements OnDestroy {
       { element: '.swap-btn', popover: { title: t('tour.step4.title'), description: t('tour.step4.desc') } },
       { element: '#destination-picker', popover: { title: t('tour.step5.title'), description: t('tour.step5.desc') } },
     ];
+
+    // These only exist once a route is already on screen (e.g. the tour was relaunched
+    // from the menu on an active trip) — a fresh visitor with no search yet still gets
+    // the 5 steps above and discovers the rest by using the app.
+    const addIfPresent = (selector: string, titleKey: string, descKey: string) => {
+      if (this.doc.querySelector(selector)) {
+        steps.push({ element: selector, popover: { title: t(titleKey), description: t(descKey) } });
+      }
+    };
+    addIfPresent('.qr-btn', 'tour.step6.title', 'tour.step6.desc');
+    addIfPresent('.option-card .star-btn', 'tour.step7.title', 'tour.step7.desc');
+    addIfPresent('.option-card .gate-btn', 'tour.step8.title', 'tour.step8.desc');
+    addIfPresent('.option-card .guiame-btn', 'tour.step9.title', 'tour.step9.desc');
+
     driver({
       showProgress: true,
       progressText: t('tour.progress'),

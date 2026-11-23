@@ -25,7 +25,7 @@ import { I18nService } from '../i18n/i18n.service';
         <a href="?page=contacto" (click)="menuOpen.set(false)">{{ i18n.t('header.contact') }}</a>
         <a href="?page=nosotros" (click)="menuOpen.set(false)">{{ i18n.t('header.about') }}</a>
         <a href="?page=instalar" (click)="menuOpen.set(false)">{{ i18n.t('header.install') }}</a>
-        <a href="?tour=1" (click)="menuOpen.set(false)">{{ i18n.t('header.tour') }}</a>
+        <a [href]="tourHref()" (click)="menuOpen.set(false)">{{ i18n.t('header.tour') }}</a>
       </nav>
     </header>
   `,
@@ -105,4 +105,17 @@ export class HeaderComponent {
   readonly theme = inject(ThemeService);
   readonly i18n = inject(I18nService);
   readonly menuOpen = signal(false);
+
+  // Keeps the current trip (if any) so the tour can also walk through the result-card
+  // buttons (favorite, gate, Guíame, share) instead of always restarting on a blank form.
+  tourHref(): string {
+    const params = new URLSearchParams(window.location.search);
+    const from = params.get('from');
+    const to = params.get('to');
+    const next = new URLSearchParams();
+    if (from) next.set('from', from);
+    if (to) next.set('to', to);
+    next.set('tour', '1');
+    return `?${next.toString()}`;
+  }
 }
