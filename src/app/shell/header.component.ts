@@ -12,7 +12,12 @@ import { I18nService } from '../i18n/i18n.service';
       <button class="hamburger" (click)="menuOpen.set(!menuOpen())" [attr.aria-label]="i18n.t('header.menuAria')" [attr.aria-expanded]="menuOpen()">☰</button>
       <h1><a href="?">🚌 Metropolitano</a></h1>
       <app-language-switcher />
-      <button class="theme-btn" (click)="theme.toggle()" [title]="theme.isLight() ? i18n.t('header.themeDark') : i18n.t('header.themeLight')">
+      <button
+        class="theme-btn"
+        (click)="theme.toggle()"
+        [title]="theme.isLight() ? i18n.t('header.themeDark') : i18n.t('header.themeLight')"
+        [attr.aria-label]="theme.isLight() ? i18n.t('header.themeDark') : i18n.t('header.themeLight')"
+      >
         {{ theme.isLight() ? '🌙' : '☀️' }}
       </button>
 

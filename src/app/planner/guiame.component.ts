@@ -6,6 +6,7 @@ import { haversineMeters } from '../data/geo';
 import { I18nService } from '../i18n/i18n.service';
 
 const EXPLAINED_KEY = 'metro_guiame_explained';
+const VOICE_KEY = 'metro_guiame_voice';
 /** How close counts as "there" — same number for the pre-arrival and final checks, tune from real rides. */
 const PROXIMITY_METERS = 100;
 /** Consecutive matching GPS fixes required before trusting a trigger — one noisy fix shouldn't fire a notification. */
@@ -32,6 +33,13 @@ interface BoardingCheck {
       <div class="page-head">
         <button class="back-btn" (click)="stop()" [attr.aria-label]="i18n.t('gate.backAria')">{{ i18n.t('gate.back') }}</button>
         <span class="label">{{ i18n.t('guiame.headLabel') }}</span>
+        <button
+          class="voice-toggle"
+          (click)="toggleVoice()"
+          [attr.aria-pressed]="voiceEnabled()"
+          [attr.aria-label]="voiceEnabled() ? i18n.t('guiame.voiceOnAria') : i18n.t('guiame.voiceOffAria')"
+          [title]="voiceEnabled() ? i18n.t('guiame.voiceOnAria') : i18n.t('guiame.voiceOffAria')"
+        >{{ voiceEnabled() ? '🔊' : '🔇' }}</button>
       </div>
 
       @if (phase() === 'explainer') {
@@ -40,6 +48,7 @@ interface BoardingCheck {
           <p>{{ i18n.t('guiame.explainer.step1') }}</p>
           <p>{{ i18n.t('guiame.explainer.step2') }}</p>
           <p>{{ i18n.t('guiame.explainer.step3') }}</p>
+          <p class="muted">{{ i18n.t('guiame.explainer.voiceHint') }}</p>
           <p class="muted">{{ i18n.t('guiame.explainer.privacy') }}</p>
           <div class="actions">
             <button class="primary" (click)="dismissExplainer()">{{ i18n.t('guiame.explainer.go') }}</button>
@@ -125,6 +134,13 @@ interface BoardingCheck {
       padding: 0.4rem 0.7rem; border-radius: 8px; line-height: 1;
     }
     .back-btn:hover { border-color: var(--c-primary); color: var(--c-primary); }
+    .voice-toggle {
+      margin-left: auto;
+      background: var(--c-surface-2); border: 1px solid var(--c-border);
+      font-size: 1rem; line-height: 1;
+      padding: 0.4rem 0.55rem; border-radius: 8px; cursor: pointer;
+    }
+    .voice-toggle:hover { border-color: var(--c-primary); }
 
     .card {
       max-width: 480px; width: 100%;
@@ -182,6 +198,8 @@ export class GuiameComponent implements OnDestroy {
   boardingCheck = signal<BoardingCheck | null>(null);
   rideStatus = signal<RideStatus>('waiting');
   distanceMeters = signal<number | null>(null);
+  /** Opt-in, off by default — announcing stops aloud is only wanted by some riders. */
+  voiceEnabled = signal<boolean>(typeof localStorage !== 'undefined' && localStorage.getItem(VOICE_KEY) === '1');
 
   readonly currentLeg = computed<RouteLeg | undefined>(() => this.option().legs[this.legIndex()]);
   readonly totalLegs = computed(() => this.option().legs.length);
@@ -213,6 +231,14 @@ export class GuiameComponent implements OnDestroy {
   private cleanup() {
     this.stopWatching();
     this.releaseWakeLock();
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  }
+
+  toggleVoice() {
+    const next = !this.voiceEnabled();
+    this.voiceEnabled.set(next);
+    localStorage.setItem(VOICE_KEY, next ? '1' : '0');
+    if (!next && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
   }
 
   stop() {
@@ -352,6 +378,20 @@ export class GuiameComponent implements OnDestroy {
       try { new Notification(this.i18n.t('guiame.headLabel'), { body }); } catch { /* best effort */ }
     }
     navigator.vibrate?.([200, 100, 200]);
+    this.speak(body);
+  }
+
+  /** Opt-in voice announcement for the same events as notify()'s other channels. Cancels
+   *  anything still being read so a late "una estación de distancia" doesn't talk over,
+   *  or get talked over by, the more urgent "bájate aquí". */
+  private speak(text: string) {
+    if (!this.voiceEnabled() || typeof speechSynthesis === 'undefined') return;
+    try {
+      speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = this.i18n.locale;
+      speechSynthesis.speak(utterance);
+    } catch { /* best effort, same philosophy as the other notify() channels */ }
   }
 
   private async acquireWakeLock() {

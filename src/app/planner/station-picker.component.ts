@@ -8,36 +8,48 @@ import { I18nService } from '../i18n/i18n.service';
 const DIACRITICS = /[\u0300-\u036f]/g;
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(DIACRITICS, '');
 
+let nextPickerId = 0;
+
 @Component({
   selector: 'app-station-picker',
   standalone: true,
   template: `
-    <div class="picker">
-      <label>{{ label() }}</label>
+    <div class="picker" (focusout)="onFocusOut($event)">
+      <label [for]="inputId">{{ label() }}</label>
       <div class="picker-wrap">
         <input
           #inputRef
+          [id]="inputId"
           type="text"
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"
+          role="combobox"
+          aria-autocomplete="list"
+          [attr.aria-expanded]="showList()"
+          [attr.aria-controls]="listboxId"
           [placeholder]="i18n.t('station.placeholder')"
           [value]="inputValue()"
           (focus)="onFocus()"
           (input)="onInput($any($event.target).value)"
-          (blur)="onBlur()"
+          (keydown.escape)="onEscape()"
         />
         @if (selectedId()) {
-          <button class="picker-clear" (mousedown)="$event.preventDefault(); clear()" [title]="i18n.t('station.clearTitle')">✕</button>
+          <button class="picker-clear" (mousedown)="$event.preventDefault(); clear()" [title]="i18n.t('station.clearTitle')" [attr.aria-label]="i18n.t('station.clearTitle')">✕</button>
         }
       </div>
       @if (showList()) {
-        <ul class="suggestions" role="listbox">
+        <ul class="suggestions" [id]="listboxId" role="listbox">
           @for (s of filtered(); track s.id) {
             <li
               role="option"
+              tabindex="0"
+              [attr.aria-selected]="s.id === selectedId()"
               [class.active]="s.id === selectedId()"
               (mousedown)="$event.preventDefault(); select(s)"
+              (keydown.enter)="select(s)"
+              (keydown.space)="$event.preventDefault(); select(s)"
+              (keydown.escape)="onEscape()"
             >{{ s.name }}</li>
           }
         </ul>
@@ -102,13 +114,18 @@ const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(DIACRI
         cursor: pointer;
         font-size: 0.95rem;
         color: var(--c-text);
-        &:hover, &.active { background: var(--c-primary); color: #fff; }
+        &:hover, &.active, &:focus { background: var(--c-primary); color: #fff; }
+        &:focus { outline: 2px solid var(--c-text); outline-offset: -2px; }
       }
     }
   `],
 })
 export class StationPickerComponent {
   readonly i18n = inject(I18nService);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly uid = `station-picker-${nextPickerId++}`;
+  readonly inputId = `${this.uid}-input`;
+  readonly listboxId = `${this.uid}-listbox`;
 
   label      = input<string>('');
   stations   = input<Station[]>([]);
@@ -145,11 +162,19 @@ export class StationPickerComponent {
     this.inputValue.set(val);
   }
 
-  onBlur() {
-    setTimeout(() => {
-      this.inputValue.set(this.selectedName());
-      this.showList.set(false);
-    }, 150);
+  /** Fires on the wrapper, not just the input, so tabbing from the input into a suggestion
+   *  (now keyboard-focusable) doesn't close the list before the suggestion can be activated. */
+  onFocusOut(event: FocusEvent) {
+    const next = event.relatedTarget as Node | null;
+    if (next && this.host.nativeElement.contains(next)) return;
+    this.inputValue.set(this.selectedName());
+    this.showList.set(false);
+  }
+
+  onEscape() {
+    this.inputValue.set(this.selectedName());
+    this.showList.set(false);
+    this.inputRef()?.nativeElement.focus();
   }
 
   select(station: Station) {

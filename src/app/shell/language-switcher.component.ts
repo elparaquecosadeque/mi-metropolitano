@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal } from '@angular/core';
 import { I18nService } from '../i18n/i18n.service';
 import { Lang } from '../i18n/i18n.types';
 
@@ -6,8 +6,8 @@ import { Lang } from '../i18n/i18n.types';
   selector: 'app-language-switcher',
   standalone: true,
   template: `
-    <div class="lang-switcher">
-      <button class="lang-btn" (click)="open.set(!open())" [attr.aria-label]="i18n.t('header.langAria')" [attr.aria-expanded]="open()">
+    <div class="lang-switcher" (focusout)="onFocusOut($event)">
+      <button class="lang-btn" (click)="open.set(!open())" (keydown.escape)="open.set(false)" [attr.aria-label]="i18n.t('header.langAria')" [attr.aria-expanded]="open()">
         {{ currentFlag() }}
       </button>
 
@@ -17,8 +17,13 @@ import { Lang } from '../i18n/i18n.types';
           @for (l of i18n.languages; track l.code) {
             <li
               role="option"
+              tabindex="0"
+              [attr.aria-selected]="l.code === i18n.lang()"
               [class.active]="l.code === i18n.lang()"
               (click)="choose(l.code)"
+              (keydown.enter)="choose(l.code)"
+              (keydown.space)="$event.preventDefault(); choose(l.code)"
+              (keydown.escape)="open.set(false)"
             >
               <span class="flag">{{ l.flag }}</span> {{ l.name }}
             </li>
@@ -67,12 +72,14 @@ import { Lang } from '../i18n/i18n.types';
       align-items: center;
       gap: 0.5rem;
     }
-    .lang-menu li:hover, .lang-menu li.active { background: var(--c-surface-2); }
+    .lang-menu li:hover, .lang-menu li.active, .lang-menu li:focus { background: var(--c-surface-2); }
+    .lang-menu li:focus { outline: 2px solid var(--c-primary); outline-offset: -2px; }
     .flag { font-size: 1rem; }
   `],
 })
 export class LanguageSwitcherComponent {
   readonly i18n = inject(I18nService);
+  private readonly host = inject(ElementRef<HTMLElement>);
   readonly open = signal(false);
 
   currentFlag(): string {
@@ -81,6 +88,12 @@ export class LanguageSwitcherComponent {
 
   choose(lang: Lang) {
     this.i18n.setLang(lang);
+    this.open.set(false);
+  }
+
+  onFocusOut(event: FocusEvent) {
+    const next = event.relatedTarget as Node | null;
+    if (next && this.host.nativeElement.contains(next)) return;
     this.open.set(false);
   }
 }

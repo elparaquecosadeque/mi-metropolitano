@@ -103,6 +103,16 @@ export class PlannerComponent implements OnDestroy {
     [...this.starredOpts(), ...this.unstarredOpts()]
   );
 
+  /** Screen-reader-only announcement (see .sr-only in the template) — the results section
+   *  itself isn't a live region, since re-announcing every card on every star/filter toggle
+   *  would be far too chatty; this just confirms that a search produced (or didn't) results. */
+  readonly resultsAnnouncement = computed(() => {
+    if (!this.originId() || !this.destinationId()) return '';
+    if (this.originId() === this.destinationId()) return this.i18n.t('planner.hintSame');
+    const n = this.displayOptions().length;
+    return n === 0 ? this.i18n.t('planner.hintNoRoutes') : this.i18n.tn('planner.resultsFound', n);
+  });
+
   readonly hasTransferResults = computed(() =>
     this.options().some(o => o.type === 'transfer')
   );

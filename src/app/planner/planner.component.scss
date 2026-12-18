@@ -136,31 +136,43 @@
   margin-bottom: 1rem;
 }
 
-.fav-btn {
+// A chip wrapping two sibling buttons (apply / remove) — not one button nested inside
+// another, which is invalid HTML and unreachable by keyboard for the inner control.
+.fav-chip {
+  display: flex;
+  align-items: center;
   background: var(--c-surface);
-  color: var(--c-accent);
   border: 1px solid var(--c-accent);
   border-radius: 20px;
-  padding: 0.35rem 0.75rem;
+  max-width: 100%;
+
+  &:hover { background: var(--c-accent); }
+  &:hover .fav-btn, &:hover .remove { color: var(--c-bg); }
+}
+
+.fav-btn {
+  background: transparent;
+  color: var(--c-accent);
+  border: none;
+  padding: 0.35rem 0.4rem 0.35rem 0.75rem;
   font-size: 0.8rem;
   cursor: pointer;
-  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  max-width: 14rem;
+}
 
-  &:hover { background: var(--c-accent); color: var(--c-bg); }
+.remove {
+  background: transparent;
+  color: var(--c-accent);
+  border: none;
+  font-size: 0.7rem;
+  opacity: 0.6;
+  padding: 0.35rem 0.6rem 0.35rem 0.1rem;
+  cursor: pointer;
 
-  .remove {
-    font-size: 0.7rem;
-    opacity: 0.6;
-    padding: 0 2px;
-
-    &:hover { opacity: 1; }
-  }
+  &:hover { opacity: 1; }
 }
 
 .save-fav-btn {
