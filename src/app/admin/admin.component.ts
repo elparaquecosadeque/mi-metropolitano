@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { STATIONS, ROUTES } from '../data/routes';
 import { GATES, legDirection, type Gate } from '../data/gates';
+import type { GateCapture } from '../data/gate-captures';
 import type { Station, DayGroup } from '../models/route.model';
 
 type EditableGate = Gate & { stationId: string; routeId: string; direction: 'N' | 'S' };
@@ -96,7 +97,7 @@ function cloneRoutes(): EditableRoute[] {
             <table class="gates-table">
               <thead><tr>
                 <th>Estación</th><th>Ruta</th><th>Sentido</th><th>Etiqueta</th>
-                <th>Pegar "lat, lon"</th><th>Lat (Y)</th><th>Lon (X)</th><th>Foto</th><th></th>
+                <th>Pegar "lat, lon"</th><th>Captura</th><th>Lat (Y)</th><th>Lon (X)</th><th>Foto</th><th></th>
               </tr></thead>
               <tbody>
                 @for (g of gates(); track $index; let gi = $index) {
@@ -121,6 +122,14 @@ function cloneRoutes(): EditableRoute[] {
                       (ngModelChange)="setGateField(gi, 'label', $event)" /></td>
                     <td><input type="text" class="gate-paste" placeholder="-12.15, -77.01"
                       (change)="pasteLatLon(gi, $any($event.target).value); $any($event.target).value = ''" /></td>
+                    <td>
+                      <select (change)="applyCapture(gi, $any($event.target).value); $any($event.target).value = ''">
+                        <option value="">— ninguna —</option>
+                        @for (c of capturesFor(g.stationId, g.direction); track $index) {
+                          <option [value]="c.lat + ',' + c.lon">{{ c.label }}</option>
+                        }
+                      </select>
+                    </td>
                     <td><input type="number" step="0.0000001" class="gate-num" [ngModel]="g.lat"
                       (ngModelChange)="setGateNumber(gi, 'lat', $event)" /></td>
                     <td><input type="number" step="0.0000001" class="gate-num" [ngModel]="g.lon"
@@ -140,10 +149,25 @@ function cloneRoutes(): EditableRoute[] {
                 Cargar gates.json
                 <input type="file" accept=".json,application/json" (change)="loadGatesFile($event)" hidden />
               </label>
+              <label class="btn-upload">
+                Cargar capturas
+                <input type="file" accept=".json,application/json" (change)="loadCapturesFile($event)" hidden />
+              </label>
             </div>
             @if (importError()) {
               <p class="hint error">{{ importError() }}</p>
             }
+            @if (captureError()) {
+              <p class="hint error">{{ captureError() }}</p>
+            }
+            @if (captures().length) {
+              <p class="hint">{{ captures().length }} captura(s) cargada(s) — disponibles en la columna "Captura" de cada fila.</p>
+            }
+            <p class="hint">
+              "Cargar capturas" carga un <code>capturas.json</code> descargado desde la herramienta
+              de campo (<code>?page=gate-capture</code> en stage) — una sola puerta caminada puede
+              asignarse a varias rutas que la comparten, eligiéndola en la columna "Captura" de cada fila.
+            </p>
             <p class="hint">
               "Cargar gates.json" reemplaza esta tabla con el contenido de un archivo descargado antes —
               para seguir llenando puertas otro día sin perder lo ya hecho.
@@ -452,6 +476,10 @@ export class AdminComponent {
   private _gates = signal<EditableGate[]>(gatesToRows());
   readonly gates = this._gates.asReadonly();
   readonly importError = signal('');
+
+  private _captures = signal<GateCapture[]>([]);
+  readonly captures = this._captures.asReadonly();
+  readonly captureError = signal('');
 
   private _routes = signal<EditableRoute[]>(cloneRoutes());
   readonly routes = this._routes.asReadonly();
@@ -796,6 +824,37 @@ export class AdminComponent {
         this.importError.set('');
       } catch {
         this.importError.set('No se pudo leer ese archivo como gates.json.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /** Captures matching a row's station+direction, for the "Captura" selector. */
+  capturesFor(stationId: string, direction: 'N' | 'S'): GateCapture[] {
+    return this._captures().filter(c => c.stationId === stationId && c.direction === direction);
+  }
+
+  /** Fills a row's lat/lon from a "estación,lon" option picked in the "Captura" selector. */
+  applyCapture(gi: number, value: string) {
+    if (!value) return;
+    const [lat, lon] = value.split(',').map(Number);
+    this._gates.update(gs => gs.map((g, i) => (i !== gi ? g : { ...g, lat, lon })));
+  }
+
+  /** Loads a capturas.json downloaded from the ?page=gate-capture field tool. */
+  loadCapturesFile(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result as string);
+        this._captures.set(Array.isArray(parsed) ? parsed : []);
+        this.captureError.set('');
+      } catch {
+        this.captureError.set('No se pudo leer ese archivo como capturas.json.');
       }
     };
     reader.readAsText(file);

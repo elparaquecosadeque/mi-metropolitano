@@ -8,6 +8,7 @@ import { RoutesPageComponent } from './pages/routes-page.component';
 import { ContactPageComponent } from './pages/contact-page.component';
 import { AboutPageComponent } from './pages/about-page.component';
 import { InstallPageComponent } from './pages/install-page.component';
+import { GateCaptureComponent } from './gate-capture/gate-capture.component';
 import { InstallPromptService } from './services/install-prompt.service';
 import { isStagingHost } from './telemetry/telemetry.service';
 import { I18nService } from './i18n/i18n.service';
@@ -25,6 +26,7 @@ const PAGE_TITLE_KEY: Record<string, string> = {
   imports: [
     PlannerComponent, AdminComponent, HeaderComponent, FooterComponent,
     RoutesPageComponent, ContactPageComponent, AboutPageComponent, InstallPageComponent,
+    GateCaptureComponent,
   ],
   // ponytail: no router — ?admin and ?page params checked at runtime
   template: `
@@ -37,6 +39,9 @@ const PAGE_TITLE_KEY: Record<string, string> = {
         @case ('contacto') { <app-contact-page /> }
         @case ('nosotros') { <app-about-page /> }
         @case ('instalar') { <app-install-page /> }
+        @case ('gate-capture') {
+          @if (isGateCaptureEnabled) { <app-gate-capture /> } @else { <app-planner /> }
+        }
         @default { <app-planner /> }
       }
       <app-footer />
@@ -54,6 +59,8 @@ export class App {
   private readonly params = new URLSearchParams(window.location.search);
   readonly isAdmin = this.params.has('admin');
   readonly page = this.params.get('page');
+  // Field tool for walking stations with no confirmed gate yet — stage-only, unlike ?admin.
+  readonly isGateCaptureEnabled = isStagingHost(window.location.hostname);
 
   constructor() {
     const titleKey = this.page && PAGE_TITLE_KEY[this.page];

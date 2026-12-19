@@ -28,13 +28,22 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/leaflet/dist/images",
+                "output": "leaflet/images"
               }
             ],
-            "styles": ["node_modules/driver.js/dist/driver.css", "src/styles.scss"]
+            "styles": [
+              "node_modules/driver.js/dist/driver.css",
+              "node_modules/leaflet/dist/leaflet.css",
+              "src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {
-              "allowedCommonJsDependencies": ["qrcode"],
+              "allowedCommonJsDependencies": ["qrcode", "leaflet"],
               "budgets": [
                 {
                   "type": "initial",
