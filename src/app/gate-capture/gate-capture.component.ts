@@ -7,10 +7,20 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { STATIONS } from '../data/routes';
 import { GATES } from '../data/gates';
+import { STATION_POINTS } from '../data/station-points';
 import type { GateCapture } from '../data/gate-captures';
 
 const STORAGE_KEY = 'metro_gate_captures';
 const LIMA_CENTER: [number, number] = [-12.0464, -77.0428];
+
+/** Midpoint of the station's known boreal/austral access points — a much closer starting
+ * point than all of Lima while GPS hasn't resolved yet (or is denied/unavailable). */
+function stationCenter(stationId: string): [number, number] | null {
+  const points = STATION_POINTS[stationId];
+  const pts = [points?.boreal, points?.austral].filter((p): p is { lat: number; lon: number } => !!p);
+  if (!pts.length) return null;
+  return [pts.reduce((s, p) => s + p.lat, 0) / pts.length, pts.reduce((s, p) => s + p.lon, 0) / pts.length];
+}
 
 function loadCaptures(): GateCapture[] {
   try {
@@ -246,8 +256,9 @@ export class GateCaptureComponent {
     });
 
     const d = this.draft();
-    const start: [number, number] = d?.lat && d?.lon ? [d.lat, d.lon] : LIMA_CENTER;
-    this.map = L.map(container).setView(start, d?.lat ? 19 : 12);
+    const fallback = (d && stationCenter(d.stationId)) ?? LIMA_CENTER;
+    const start: [number, number] = d?.lat && d?.lon ? [d.lat, d.lon] : fallback;
+    this.map = L.map(container).setView(start, d?.lat ? 19 : fallback === LIMA_CENTER ? 12 : 17);
 
     const normal = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors', maxZoom: 19,
