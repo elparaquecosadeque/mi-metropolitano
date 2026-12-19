@@ -232,7 +232,10 @@ export class GateCaptureComponent {
   }
 
   private async initMap(container: HTMLDivElement) {
-    const L = await import('leaflet');
+    // leaflet ships as CommonJS — the production build's ESM interop wraps its exports under
+    // `.default` instead of spreading them onto the module namespace (unlike the dev server).
+    const mod: any = await import('leaflet');
+    const L: typeof import('leaflet') = mod.default ?? mod;
     this.leaflet = L;
 
     delete (L.Icon.Default.prototype as any)._getIconUrl;
